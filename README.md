@@ -50,14 +50,15 @@ FAIL_CONFIRMATION=1 deploy/deliver.sh <run-id> v2   # те саме для v2 н
 ## Запуски CI і образи
 | Версія | Коміт | Запуск CI | ID образу (digest конфігурації) | SHA-256 архіву |
 |---|---|---|---|---|
-| v1.0.0 | 748b514 | [успішний](https://github.com/wlysenko/devops-sr7/actions/runs/49125038047) | `sha256:29802ed6feb4…6697f` | `12494989…ee956af50` |
-| v2.0.0 | 2f1ec69 | [успішний](https://github.com/wlysenko/devops-sr7/actions/runs/49125062056) | `sha256:1a586ee10b8f…200b120` | `32c79e5b…a827ad7b` |
+| v1.0.0 | 748b514 | [успішний](https://github.com/wlysenko/devops-sr7/actions/runs/49125038047) | `sha256:29802ed6feb42afee544da88e3c8ba5988ed7d9808f43afbb191f1a58176697f` | `1249498965384d6a14df794fe7486ce18d6e64446b24ff30c27be18ee956af50` |
+| v2.0.0 | 2f1ec69 | [успішний](https://github.com/wlysenko/devops-sr7/actions/runs/49125062056) | `sha256:1a586ee10b8f30240ece51244d6c628392d0923d0b8a175d861a59a08200b120` | `32c79e5b5dfa4feb953b746c9a4f020e8d340f7569aae2c4ed8db4f2a827ad7b` |
 
 Невдалий запуск: [гілка ci-fail-demo](https://github.com/wlysenko/devops-sr7/actions/runs/49125064491).
 Тест `test_repeat_same_key_returns_same_id` падає (`assert 200 == 201`), `cli.py test` повертає код 1,
 крок `test` червоний, а `build` і `staging-check` мають статус skipped.
 
-Повні ідентифікатори є в журналах кроку «Архів образу і SHA-256» і у файлах артефакту `sr7-image`.
+Ті самі значення є в журналах кроку «Архів образу і SHA-256» і у файлах артефакту `sr7-image`.
+Артефакти зберігаються 90 днів (`retention-days: 90`), для довшого доступу до старих версій треба реєстр образів.
 
 ## Результати (13.12.2026, локальний стенд)
 Таблиця: `results/summary.md`, сирі дані кожної спроби: `results/{before,canary,after}.csv`,
