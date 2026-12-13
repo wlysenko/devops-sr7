@@ -1,0 +1,28 @@
+{
+    "status": "success",
+    "data": {
+        "resultType": "vector",
+        "result": [
+            {
+                "metric": {
+                    "status": "201",
+                    "version": "1.0.0"
+                },
+                "value": [
+                    1797174374.758,
+                    "380"
+                ]
+            },
+            {
+                "metric": {
+                    "status": "503",
+                    "version": "2.0.0"
+                },
+                "value": [
+                    1797174374.758,
+                    "20"
+                ]
+            }
+        ]
+    }
+}

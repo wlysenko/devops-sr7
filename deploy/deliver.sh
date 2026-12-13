@@ -16,14 +16,17 @@ echo "== перевірка SHA-256"
 (cd "$DIR" && shasum -a 256 -c image.tar.gz.sha256)
 docker load -i "$DIR/image.tar.gz"
 IMAGE="$(cat "$DIR/image-ref.txt")"
-ID="$(docker image inspect --format '{{.Id}}' "$IMAGE")"
+# ID образу в CI = digest конфігурації; беремо його з manifest.json архіву
+# (локальний Docker з containerd показує в .Id digest маніфесту, тому порівнюємо так)
+ID="sha256:$(tar -xzOf "$DIR/image.tar.gz" manifest.json | python3 -c 'import json,sys;print(json.load(sys.stdin)[0]["Config"].split("/")[-1])')"
 [ "$ID" = "$(cat "$DIR/image-id.txt")" ] || { echo "ID образу не збігається з CI"; exit 1; }
-echo "образ $IMAGE, ID $ID (як у CI), коміт $(cat "$DIR/commit.txt")"
+echo "образ $IMAGE, ID конфігурації $ID (як у CI), коміт $(cat "$DIR/commit.txt")"
+echo "локальний ідентифікатор: $(docker image inspect --format '{{.Id}}' "$IMAGE")"
 
 echo "== staging"
 STAGING_IMAGE="$IMAGE" docker compose -f compose.staging.yml up -d --force-recreate
 until curl -sf http://127.0.0.1:8090/health; do sleep 1; done; echo
-(cd .. && ../.venv/bin/python -m pytest -q -s tests/infra --hosts=docker://sr7-staging-app-1)
+(cd .. && ../.venv/bin/python -m pytest -v -s tests/infra --hosts=docker://sr7-staging-app-1)
 (cd .. && BASE_URL=http://127.0.0.1:8090 ../.venv/bin/python -m pytest -q -s tests/staging)
 
 echo "== робочий стенд: $SLOT"

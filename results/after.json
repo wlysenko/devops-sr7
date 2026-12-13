@@ -1,0 +1,21 @@
+{
+  "run": "after",
+  "p95_threshold_ms": 300,
+  "total": {
+    "attempts": 200,
+    "5xx": 0,
+    "no_response": 0,
+    "error_rate_pct": 0.0,
+    "p95_ms": 2.11,
+    "sli_pct": 100.0
+  },
+  "v1": {
+    "attempts": 200,
+    "5xx": 0,
+    "no_response": 0,
+    "error_rate_pct": 0.0,
+    "p95_ms": 2.11,
+    "sli_pct": 100.0
+  },
+  "slo_met": true
+}

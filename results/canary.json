@@ -1,0 +1,31 @@
+{
+  "run": "canary",
+  "p95_threshold_ms": 300,
+  "total": {
+    "attempts": 200,
+    "5xx": 20,
+    "no_response": 0,
+    "error_rate_pct": 10.0,
+    "p95_ms": 5.95,
+    "sli_pct": 90.0
+  },
+  "v1": {
+    "attempts": 180,
+    "5xx": 0,
+    "no_response": 0,
+    "error_rate_pct": 0.0,
+    "p95_ms": 5.84,
+    "sli_pct": 100.0
+  },
+  "v2": {
+    "attempts": 20,
+    "5xx": 20,
+    "no_response": 0,
+    "error_rate_pct": 100.0,
+    "p95_ms": 5.99,
+    "sli_pct": 0.0
+  },
+  "slo_met": false,
+  "canary_ok": false,
+  "decision": "відкат на v1"
+}
