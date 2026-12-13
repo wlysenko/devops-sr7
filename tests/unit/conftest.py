@@ -13,7 +13,7 @@ def db_path(tmp_path):
 
 @pytest.fixture
 def client(db_path):
-    app = create_app(db_path=str(db_path))
+    app = create_app(db_path=str(db_path), fail_confirmation=False)
     app.config["TESTING"] = True
     return app.test_client()
 

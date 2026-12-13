@@ -6,7 +6,7 @@ from app.service import VERSION
 def test_health(client):
     resp = client.get("/health")
     assert resp.status_code == 200
-    assert resp.get_json() == {"status": "ok", "version": VERSION}
+    assert resp.get_json() == {"status": "ok", "version": VERSION, "fail_confirmation": False}
 
 
 @pytest.mark.parametrize("group_code", ["SE-01", "SE-42", "SE-99"])

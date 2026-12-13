@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from flask import Flask, g, jsonify, request
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Histogram, generate_latest
 
-VERSION = "1.0.0"
+VERSION = "2.0.0"
 GROUP_RE = re.compile(r"^SE-\d{2}$")
 
 SCHEMA = """
@@ -27,6 +27,17 @@ CREATE TABLE IF NOT EXISTS submissions (
 
 def now_iso():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+
+
+class ConfirmationError(Exception):
+    pass
+
+
+def send_confirmation(submission_id, fail):
+    """Імітація надсилання підтвердження студенту."""
+    if fail:
+        raise ConfirmationError("сервіс підтверджень недоступний (навчальний збій)")
+    time.sleep(0.005)
 
 
 class JsonLog:
@@ -47,9 +58,11 @@ class JsonLog:
                 f.write(line + "\n")
 
 
-def create_app(db_path=None, log_path=None):
+def create_app(db_path=None, log_path=None, fail_confirmation=None):
     db_path = db_path or os.environ.get("DB_PATH", "/data/submissions.db")
     log_path = log_path or os.environ.get("LOG_PATH")
+    if fail_confirmation is None:
+        fail_confirmation = os.environ.get("FAIL_CONFIRMATION") == "1"
 
     app = Flask(__name__)
     log = JsonLog(log_path)
@@ -100,7 +113,7 @@ def create_app(db_path=None, log_path=None):
 
     @app.get("/health")
     def health():
-        return jsonify(status="ok", version=VERSION)
+        return jsonify(status="ok", version=VERSION, fail_confirmation=fail_confirmation)
 
     @app.get("/metrics")
     def metrics():
@@ -141,6 +154,14 @@ def create_app(db_path=None, log_path=None):
         return after_save(cur.lastrowid)
 
     def after_save(submission_id):
+        # v2: після запису надсилаємо підтвердження
+        try:
+            send_confirmation(submission_id, fail_confirmation)
+        except ConfirmationError as e:
+            log.write(request_id=g.request_id, event="confirmation_failed", status=503,
+                      submission_id=submission_id, error=str(e))
+            return jsonify(error="не вдалося надіслати підтвердження", request_id=g.request_id), 503
+        log.write(request_id=g.request_id, event="confirmation_sent", submission_id=submission_id)
         return jsonify(id=submission_id, request_id=g.request_id), 201
 
     @app.get("/submissions/<int:submission_id>")
