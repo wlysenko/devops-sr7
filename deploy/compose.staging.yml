@@ -1,0 +1,11 @@
+# staging: окрема база, один екземпляр
+name: sr7-staging
+services:
+  app:
+    image: ${STAGING_IMAGE:?вкажіть STAGING_IMAGE}
+    ports:
+      - "127.0.0.1:8090:8000"
+    volumes:
+      - staging-data:/data
+volumes:
+  staging-data:

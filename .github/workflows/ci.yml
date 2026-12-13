@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Встановити залежності
+        run: pip install -r requirements-dev.txt
+      - name: Тести через CLI (ліміт 120 с)
+        run: python cli.py test --timeout 120 -- -v --junitxml=reports/junit.xml
+      - name: Зберегти звіт тестів
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: reports/
+
+  build:
+    needs: test
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Зібрати образ
+        run: |
+          TAG="${GITHUB_REF_NAME//\//-}"
+          docker build -t "sr7:$TAG" .
+          echo "IMAGE=sr7:$TAG" >> "$GITHUB_ENV"
+      - name: Архів образу і SHA-256
+        run: |
+          mkdir -p artifact
+          docker save "$IMAGE" | gzip -n > artifact/image.tar.gz
+          (cd artifact && sha256sum image.tar.gz > image.tar.gz.sha256)
+          echo "$IMAGE" > artifact/image-ref.txt
+          docker image inspect --format '{{.Id}}' "$IMAGE" > artifact/image-id.txt
+          echo "$GITHUB_SHA" > artifact/commit.txt
+          echo "коміт:  $GITHUB_SHA"
+          echo "образ:  $IMAGE"
+          echo "ID:     $(cat artifact/image-id.txt)"
+          echo "архів:  $(cat artifact/image.tar.gz.sha256)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sr7-image
+          path: artifact/
+          retention-days: 90
+
+  staging-check:
+    needs: build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: sr7-image
+          path: artifact
+      - name: Перевірити SHA-256 і завантажити образ
+        run: |
+          (cd artifact && sha256sum -c image.tar.gz.sha256)
+          docker load -i artifact/image.tar.gz
+          test "$(docker image inspect --format '{{.Id}}' "$(cat artifact/image-ref.txt)")" = "$(cat artifact/image-id.txt)"
+          echo "ID образу збігається: $(cat artifact/image-id.txt)"
+      - name: Запустити staging
+        run: |
+          docker run -d --name sr7-staging -p 127.0.0.1:8090:8000 "$(cat artifact/image-ref.txt)"
+          timeout 60 bash -c 'until curl -sf http://127.0.0.1:8090/health; do sleep 1; done'
+      - name: Testinfra і тестове подання
+        run: python -m pytest -v -s tests/infra tests/staging --hosts=docker://sr7-staging
+      - name: Журнал контейнера
+        if: always()
+        run: docker logs sr7-staging || true

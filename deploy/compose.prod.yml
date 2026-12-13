@@ -1,0 +1,26 @@
+# робочий стенд: v1 і v2 з однією базою, Prometheus
+name: sr7-prod
+services:
+  v1:
+    image: ${V1_IMAGE:-sr7:v1.0.0}
+    ports:
+      - "127.0.0.1:8081:8000"
+    volumes:
+      - prod-data:/data
+  v2:
+    image: ${V2_IMAGE:-sr7:v2.0.0}
+    ports:
+      - "127.0.0.1:8082:8000"
+    volumes:
+      - prod-data:/data
+    environment:
+      # навчальний збій підтвердження, вмикається тільки тут і тільки для v2
+      FAIL_CONFIRMATION: ${FAIL_CONFIRMATION:-0}
+  prometheus:
+    image: prom/prometheus:v3.8.0@sha256:d936808bdea528155c0154a922cd42fd75716b8bb7ba302641350f9f3eaeba09
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+volumes:
+  prod-data:

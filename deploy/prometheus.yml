@@ -1,0 +1,9 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: submissions
+    static_configs:
+      - targets: ["v1:8000"]
+        labels: {instance_name: v1}
+      - targets: ["v2:8000"]
+        labels: {instance_name: v2}
