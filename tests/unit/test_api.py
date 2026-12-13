@@ -68,3 +68,17 @@ def test_metrics_count_by_version_and_status(client):
     text = client.get("/metrics").get_data(as_text=True)
     assert f'submissions_requests_total{{status="201",version="{VERSION}"}} 1.0' in text
     assert f'submissions_requests_total{{status="400",version="{VERSION}"}} 1.0' in text
+
+
+@pytest.mark.parametrize("group_code", ["SE-01\n", "SE-٠١"])
+def test_group_with_newline_or_non_ascii_digits_rejected(client, count_rows, group_code):
+    resp = client.post("/submissions", json={"group_code": group_code, "submission_key": "demo-008"})
+    assert resp.status_code == 400
+    assert count_rows() == 0
+
+
+@pytest.mark.parametrize("body", [[1], True, "str", 5])
+def test_non_object_json_rejected(client, count_rows, body):
+    resp = client.post("/submissions", json=body)
+    assert resp.status_code == 400
+    assert count_rows() == 0

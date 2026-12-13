@@ -30,6 +30,8 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 Runner `ubuntu-24.04-arm`, щоб образ був arm64 і так само запускався на моєму Mac.
 
 ## Доставка (повторюється однією командою)
+Потрібні: гілка `main` (скрипти доставки новіші за теги), `.venv` з кроку «Запуск локально», запущений Docker з
+Compose і авторизований `gh` (`gh auth login`).
 ```bash
 deploy/deliver.sh <run-id> v1                       # staging -> перевірки -> v1 на :8081
 FAIL_CONFIRMATION=1 deploy/deliver.sh <run-id> v2   # те саме для v2 на :8082, збій тільки на робочому стенді
@@ -46,6 +48,19 @@ FAIL_CONFIRMATION=1 deploy/deliver.sh <run-id> v2   # те саме для v2 н
    Якщо зламалась і v1, повторна доставка попереднього артефакту: `deploy/deliver.sh 49125038047 v1`.
 4. Перевіряю, що подання, записані v2, читаються через v1 і повтор дає той самий номер:
    `python loadtest/find_v2_submission.py results/canary.csv results/app.jsonl`.
+
+## Повна послідовність демонстрації
+Окрема тека `demo`, щоб не змішати з результатами в `results/`.
+```bash
+deploy/deliver.sh 49125038047 v1
+python loadtest/run.py --run before --total 200 --out demo
+FAIL_CONFIRMATION=1 deploy/deliver.sh 49125062056 v2
+python loadtest/run.py --run canary --total 200 --v2-every 10 --out demo
+deploy/rollback.sh
+python loadtest/run.py --run after --total 200 --out demo
+docker cp sr7-prod-v1-1:/data/app.jsonl demo/app.jsonl
+python loadtest/find_v2_submission.py demo/canary.csv demo/app.jsonl
+```
 
 ## Запуски CI і образи
 | Версія | Коміт | Запуск CI | ID образу (digest конфігурації) | SHA-256 архіву |
@@ -79,8 +94,8 @@ p95 у v2 вкладався в поріг, але частка помилок 1
 
 **Висновок.** Причина: у v2 не працює надсилання підтвердження, запис у базу проходить, але клієнт
 отримує 503. Відновлення: зупинив v2 і повернув весь трафік на v1, база спільна, тому подання не втратились.
-Перед наступним релізом варто додати в staging перевірку з увімкненим сервісом підтверджень
-і окремий тест, що v2 не віддає 503 на звичайне подання.
+Перед наступним релізом варто перевіряти на staging, що для тестового подання в журналі є
+`confirmation_sent`, і дивитися `fail_confirmation` у /health перед пуском трафіку на v2.
 
 ## Пояснення фрагмента: що зупиняє збірку
 ```yaml

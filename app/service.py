@@ -12,7 +12,7 @@ from flask import Flask, g, jsonify, request
 from prometheus_client import CONTENT_TYPE_LATEST, CollectorRegistry, Counter, Histogram, generate_latest
 
 VERSION = "2.0.0"
-GROUP_RE = re.compile(r"^SE-\d{2}$")
+GROUP_RE = re.compile(r"SE-[0-9]{2}")
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS submissions (
@@ -121,10 +121,12 @@ def create_app(db_path=None, log_path=None, fail_confirmation=None):
 
     @app.post("/submissions")
     def create_submission():
-        data = request.get_json(silent=True) or {}
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict):
+            data = {}
         group = data.get("group_code")
         key = data.get("submission_key")
-        if not isinstance(group, str) or not GROUP_RE.match(group) \
+        if not isinstance(group, str) or not GROUP_RE.fullmatch(group) \
                 or not isinstance(key, str) or not key.strip():
             log.write(request_id=g.request_id, event="validation_failed", status=400)
             return jsonify(error="group_code має бути SE-<дві цифри>, submission_key непорожній",
@@ -147,6 +149,7 @@ def create_app(db_path=None, log_path=None, fail_confirmation=None):
             # той самий ключ встиг записати інший процес
             row = conn.execute("SELECT id FROM submissions WHERE submission_key = ?", (key,)).fetchone()
             g.submission_id = row["id"]
+            log.write(request_id=g.request_id, event="duplicate", status=200, submission_id=row["id"])
             return jsonify(id=row["id"], duplicate=True, request_id=g.request_id), 200
 
         g.submission_id = cur.lastrowid

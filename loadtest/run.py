@@ -76,7 +76,7 @@ def main():
         version = "v2" if args.v2_every and i % args.v2_every == 0 else "v1"
         url = args.v2 if version == "v2" else args.v1
         key = f"{args.run}-{i:03d}-{uuid.uuid4().hex[:6]}"
-        rid = f"{args.run}-{i:03d}"
+        rid = f"{args.run}-{i:03d}-{uuid.uuid4().hex[:6]}"
         status, sid, ms, err = attempt(url, key, rid, args.timeout)
         rows.append({"run": args.run, "n": i, "version": version, "request_id": rid, "submission_key": key,
                      "status": status if status is not None else "", "submission_id": sid if sid is not None else "",
@@ -108,7 +108,7 @@ def main():
         if name in summary:
             s = summary[name]
             print(f"{name:<7}{s['attempts']:>6}{s['5xx']:>5}{s['no_response']:>10}{s['error_rate_pct']:>11}"
-                  f"{s['p95_ms']:>9}{s['sli_pct']:>8}")
+                  f"{s['p95_ms'] if s['p95_ms'] is not None else 'н/д':>9}{s['sli_pct']:>8}")
     print("SLO виконано" if summary["slo_met"] else "SLO НЕ виконано")
     if "decision" in summary:
         print("рішення:", summary["decision"])

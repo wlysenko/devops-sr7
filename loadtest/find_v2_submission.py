@@ -25,20 +25,26 @@ def main(csv_path, log_path):
     print(f"спроба на v2 зі статусом 503: request_id={rid}, ключ={failed['submission_key']}")
 
     print(f"\nжурнал за request_id={rid}:")
-    saved_id = None
+    saved = []
     for line in Path(log_path).read_text(encoding="utf-8").splitlines():
         rec = json.loads(line)
         if rec.get("request_id") == rid:
             print(" ", line)
             if rec["event"] == "db_saved":
-                saved_id = rec["submission_id"]
+                saved.append(rec["submission_id"])
+    if len(saved) != 1:
+        sys.exit(f"ПОМИЛКА: у журналі {len(saved)} записів db_saved, очікував один (чи той це журнал?)")
+    saved_id = saved[0]
 
     status, rec = call("GET", f"/submissions/{saved_id}")
     print(f"\nGET {V1}/submissions/{saved_id} -> {status}: {rec}")
+    if rec["submission_key"] != failed["submission_key"] or not rec["created_by"].startswith("2."):
+        sys.exit("ПОМИЛКА: подання з бази не те, що у CSV")
     status, rep = call("POST", "/submissions", {"group_code": rec["group_code"], "submission_key": rec["submission_key"]})
     print(f"повтор POST на v1 з тим самим ключем -> {status}: {rep}")
-    print("номер той самий" if rep["id"] == saved_id else "НОМЕР ІНШИЙ")
-
+    if status != 200 or rep["id"] != saved_id:
+        sys.exit("ПОМИЛКА: повтор дав інший результат")
+    print("номер той самий")
 
 if __name__ == "__main__":
     main(*sys.argv[1:3])

@@ -4,6 +4,11 @@
 #   FAIL_CONFIRMATION=1 deploy/deliver.sh <run-id> v2   # навчальний збій лише для v2 на робочому стенді
 set -euo pipefail
 RUN_ID="$1"; SLOT="$2"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+# Python з pytest і testinfra: .venv у корені репозиторію або на рівень вище
+PY="$ROOT/.venv/bin/python"
+[ -x "$PY" ] || PY="$ROOT/../.venv/bin/python"
+[ -x "$PY" ] || { echo "немає .venv, див. README"; exit 1; }
 REPO="${REPO:-wlysenko/devops-sr7}"
 cd "$(dirname "$0")"
 DIR="../artifacts/$RUN_ID"
@@ -26,8 +31,8 @@ echo "локальний ідентифікатор: $(docker image inspect --fo
 echo "== staging"
 STAGING_IMAGE="$IMAGE" docker compose -f compose.staging.yml up -d --force-recreate
 until curl -sf http://127.0.0.1:8090/health; do sleep 1; done; echo
-(cd .. && ../.venv/bin/python -m pytest -v -s tests/infra --hosts=docker://sr7-staging-app-1)
-(cd .. && BASE_URL=http://127.0.0.1:8090 ../.venv/bin/python -m pytest -q -s tests/staging)
+(cd .. && "$PY" -m pytest -v -s tests/infra --hosts=docker://sr7-staging-app-1)
+(cd .. && BASE_URL=http://127.0.0.1:8090 "$PY" -m pytest -q -s tests/staging)
 
 echo "== робочий стенд: $SLOT"
 VAR="$(echo "$SLOT" | tr a-z A-Z)_IMAGE"
