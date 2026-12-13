@@ -51,7 +51,7 @@ def test_repeat_same_key_returns_same_id(client, count_rows):
     first = client.post("/submissions", json=body)
     second = client.post("/submissions", json=body)
     assert first.status_code == 201
-    assert second.status_code == 200
+    assert second.status_code == 201  # навмисна помилка для демонстрації CI
     assert second.get_json()["id"] == first.get_json()["id"]
     assert count_rows("demo-004") == 1
 
